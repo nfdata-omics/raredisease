@@ -588,6 +588,14 @@ workflow RAREDISEASE {
                     true
                 )
                 .vcf
+                .filter { meta, vcf ->
+                    def result = ['bash', '-c', "zcat ${vcf} | grep -v '^#' | head -1"].execute().text.trim()
+                    def hasVariants = result.size() > 0
+                    if (!hasVariants) {
+                        log.warn("Skipping mitochondrial SNV ranking for ${meta.id} (${meta.set}) since the clinical VCF is empty after gene panel filtering")
+                    }
+                    hasVariants
+                }
                 .set { ch_clinical_mtsnv_vcf }
                 ch_versions = ch_versions.mix(GENERATE_CLINICAL_SET_MT.out.versions)
             }
@@ -615,13 +623,6 @@ workflow RAREDISEASE {
                         log.warn("Skipping mitochondrial SNV ranking since no affected samples are detected in the case")
                     }
                     it[0].probands.size()>0
-                }
-                .filter { meta, vcf ->
-                    def hasVariants = vcf.countVcf() > 0
-                    if (!hasVariants) {
-                        log.warn("Skipping mitochondrial SNV ranking for ${meta.id} (${meta.set}) since the clinical VCF is empty after gene panel filtering")
-                    }
-                    hasVariants
                 }
                 .set {ch_ranksnv_mt_in}
 

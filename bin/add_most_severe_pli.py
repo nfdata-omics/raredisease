@@ -46,10 +46,15 @@ def construct_most_severe_pli_info(line: str, pli_ind: int) -> list:
 
     columns = line.strip().split()
     info_fields = columns[7].split(";")
+    transcripts = None
     for field in info_fields:
         if field.startswith("CSQ="):
             transcripts = field.split("CSQ=")[1].split(",")
             break
+    # Some VEP-processed SV records do not carry per-record CSQ annotations.
+    # Preserve them unchanged instead of aborting the whole task.
+    if not transcripts:
+        return columns
     pli_values = parse_vep_transcripts(transcripts, pli_ind)
     try:
         pli_max = max(pli_values)
@@ -78,6 +83,7 @@ def parse_vep_csq_schema(line: str) -> int:
 
 def write_pli_annotated_vcf(file_in: TextIO, file_out: TextIO):
     """Add most severe pli field to record, and write the record to a vcf file"""
+    pli_ind = None
     for line in file_in:
         if line.startswith("#"):
             file_out.write(line)
@@ -87,6 +93,8 @@ def write_pli_annotated_vcf(file_in: TextIO, file_out: TextIO):
                     '##INFO=<ID=most_severe_pli,Number=1,Type=Float,Description="Probability of a gene being loss-of-function intolerant score.">\n'
                 )
         else:
+            if pli_ind is None:
+                raise ValueError("Could not find pLI_gene_value in CSQ schema in VCF header")
             vcf_record = construct_most_severe_pli_info(line, pli_ind)
             file_out.write("\t".join(vcf_record) + "\n")
 

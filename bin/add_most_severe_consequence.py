@@ -68,9 +68,15 @@ def construct_most_severe_consequence_info(
 
     columns = line.strip().split()
     info_fields = columns[7].split(";")
+    transcripts = None
     for field in info_fields:
         if field.startswith("CSQ="):
             transcripts = field.split("CSQ=")[1].split(",")
+            break
+    # Some VEP-processed SV records do not carry per-record CSQ annotations.
+    # Preserve them unchanged instead of aborting the whole task.
+    if not transcripts:
+        return columns
     hgnc_ids, alleles, consequences, severity = parse_vep_csq_transcripts(
         transcripts, allele_ind, csq_ind, hgnc_ind, var_csq
     )
@@ -130,6 +136,7 @@ def parse_vep_csq_schema(line: str) -> Tuple[int, int, int]:
 
 def write_csq_annotated_vcf(file_in: TextIO, file_out: TextIO, var_csq: list):
     """Add most severe consequence field to record, and write the record to a vcf file"""
+    allele_ind = csq_ind = hgnc_ind = None
     for line in file_in:
         if line.startswith("#"):
             file_out.write(line)
@@ -139,6 +146,8 @@ def write_csq_annotated_vcf(file_in: TextIO, file_out: TextIO, var_csq: list):
                     '##INFO=<ID=most_severe_consequence,Number=.,Type=String,Description="Most severe genomic consequence.">\n'
                 )
         else:
+            if allele_ind is None or csq_ind is None or hgnc_ind is None:
+                raise ValueError("Could not find CSQ schema in VCF header")
             mscsq = construct_most_severe_consequence_info(line, allele_ind, csq_ind, hgnc_ind, var_csq)
             file_out.write("\t".join(mscsq) + "\n")
 

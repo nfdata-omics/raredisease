@@ -617,14 +617,25 @@ workflow RAREDISEASE {
             //     }
             //     .set {ch_ranksnv_mt_in}
 
+            // ANN_CSQ_PLI_MT.out.vcf_ann
+            //     .filter { it ->
+            //         if (it[0].probands.size()==0) {
+            //             log.warn("Skipping mitochondrial SNV ranking since no affected samples are detected in the case")
+            //         }
+            //         it[0].probands.size()>0
+            //     }
+            //     .set {ch_ranksnv_mt_in}
+
             ANN_CSQ_PLI_MT.out.vcf_ann
-                .filter { it ->
-                    if (it[0].probands.size()==0) {
+                .filter { meta, vcf ->
+                    if (meta.probands.size() == 0) {
                         log.warn("Skipping mitochondrial SNV ranking since no affected samples are detected in the case")
+                        return false
                     }
-                    it[0].probands.size()>0
+                    true
                 }
                 .set {ch_ranksnv_mt_in}
+
 
             RANK_VARIANTS_MT (
                 ch_ranksnv_mt_in,

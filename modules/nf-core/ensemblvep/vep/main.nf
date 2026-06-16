@@ -17,20 +17,20 @@ process ENSEMBLVEP_VEP {
     path  extra_files
 
     output:
-    tuple val(meta), path("*.vcf.gz")  , optional:true, emit: vcf
-    tuple val(meta), path("*.tab.gz")  , optional:true, emit: tab
-    tuple val(meta), path("*.json.gz") , optional:true, emit: json
-    path "*.summary.html"              , optional:true, emit: report
-    path "versions.yml"                , emit: versions
+    tuple val(meta), path("${prefix}.vcf.gz")   , optional:true, emit: vcf
+    tuple val(meta), path("${prefix}.tab.gz")   , optional:true, emit: tab
+    tuple val(meta), path("${prefix}.json.gz")  , optional:true, emit: json
+    path "${prefix}.summary.html"               , optional:true, emit: report
+    path "versions.yml"                         , emit: versions
 
     when:
     task.ext.when == null || task.ext.when
 
     script:
     def args = task.ext.args ?: ''
-    def file_extension = args.contains("--vcf") ? 'vcf' : args.contains("--json")? 'json' : args.contains("--tab")? 'tab' : 'vcf'
+    file_extension = args.contains("--vcf") ? 'vcf' : args.contains("--json")? 'json' : args.contains("--tab")? 'tab' : 'vcf'
     def compress_cmd = args.contains("--compress_output") ? '' : '--compress_output bgzip'
-    def prefix = task.ext.prefix ?: "${meta.id}"
+    prefix = task.ext.prefix ?: "${meta.id}"
     def dir_cache = cache ? "\${PWD}/${cache}" : "/.vep"
     def reference = fasta ? "--fasta $fasta" : ""
     """
@@ -56,7 +56,7 @@ process ENSEMBLVEP_VEP {
     """
 
     stub:
-    def prefix = task.ext.prefix ?: "${meta.id}"
+    prefix = task.ext.prefix ?: "${meta.id}"
     """
     touch ${prefix}.vcf.gz
     touch ${prefix}.tab.gz
